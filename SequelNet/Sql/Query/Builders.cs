@@ -178,7 +178,13 @@ public partial class Query
                 sb.Append(join.RightTableSchema != null ? language.WrapFieldName(join.RightTableSchema.Name) : @"");
             }
 
-            if (join.IndexHints != null && join.IndexHints.Count > 0)
+            if (QueryMode == QueryMode.Select)
+            {
+                language.BuildSelectTableHints(
+                    join.IndexHints, _QueryHint, _LockWaitMode,
+                    join.RightTableSchema != null, sb, connection, this);
+            }
+            else if (join.IndexHints != null && join.IndexHints.Count > 0)
             {
                 language.BuildIndexHints(join.IndexHints, sb, connection, this);
             }
@@ -333,6 +339,9 @@ public partial class Query
 
     public void BuildCommand(StringBuilder sb, ConnectorBase connection)
     {
+        if (_QueryHint != QueryHint.None && QueryMode != QueryMode.Select)
+            throw new NotSupportedException("Locking reads require a SELECT query.");
+
         if (this.QueryMode == QueryMode.ExecuteStoredProcedure ||
             this.QueryMode == QueryMode.None)
             return;
@@ -355,6 +364,10 @@ public partial class Query
                 {
                     case QueryMode.Select:
                         {
+                            if (_QueryHint != QueryHint.None &&
+                                ((Schema == null && FromExpression == null) || _QueryCombineData != null))
+                                throw new NotSupportedException("A locking read requires a SELECT from a table without a set operation.");
+
                             sb.Append(@" SELECT ");
 
                             language.BuildLimitOffset(this, true, sb);
@@ -370,10 +383,9 @@ public partial class Query
                                 language.BuildTableName(this, connection, sb, true);
 
 
-                                if (_ListIndexHint != null && _ListIndexHint.Count > 0)
-                                {
-                                    language.BuildIndexHints(_ListIndexHint, sb, connection, this);
-                                }
+                                language.BuildSelectTableHints(
+                                    _ListIndexHint, _QueryHint, _LockWaitMode,
+                                    Schema != null, sb, connection, this);
 
                                 BuildJoin(sb, connection);
                             }
@@ -423,30 +435,7 @@ public partial class Query
 
                             language.BuildLimitOffset(this, false, sb);
 
-                            // Done with select query
-                            
-                            // Write out supported hints
-                            switch (_QueryHint)
-                            {
-                                case QueryHint.ForUpdate:
-                                    if (connection.TYPE == ConnectorBase.SqlServiceType.MYSQL ||
-                                        connection.TYPE == ConnectorBase.SqlServiceType.MSSQL ||
-                                        connection.TYPE == ConnectorBase.SqlServiceType.POSTGRESQL)
-                                    {
-                                        sb.Append(@" FOR UPDATE");
-                                    }
-                                    break;
-                                case QueryHint.LockInShareMode:
-                                    if (connection.TYPE == ConnectorBase.SqlServiceType.MYSQL)
-                                    {
-                                        sb.Append(@" LOCK IN SHARE MODE");
-                                    }
-                                    else if (connection.TYPE == ConnectorBase.SqlServiceType.POSTGRESQL)
-                                    {
-                                        sb.Append(@" FOR SHARE");
-                                    }
-                                    break;
-                            }
+                            language.BuildSelectLockClause(_QueryHint, _LockWaitMode, sb);
                         }
 
                         break;

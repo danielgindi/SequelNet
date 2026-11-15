@@ -90,6 +90,31 @@ public class MySql2LanguageFactory : LanguageFactory
 
     #region Syntax
 
+    public override void BuildSelectLockClause(
+        QueryHint lockHint,
+        LockWaitMode waitMode,
+        StringBuilder sb)
+    {
+        if (lockHint == QueryHint.None)
+            return;
+
+        if ((waitMode != LockWaitMode.Wait || lockHint == QueryHint.ForShare) &&
+            IsVersionBefore("8.0.1"))
+            throw new NotSupportedException("FOR SHARE, NOWAIT, and SKIP LOCKED require MySQL 8.0.1 or later.");
+
+        if (lockHint == QueryHint.ForUpdate)
+            sb.Append(" FOR UPDATE");
+        else if (lockHint == QueryHint.LockInShareMode && waitMode == LockWaitMode.Wait)
+            sb.Append(" LOCK IN SHARE MODE");
+        else
+            sb.Append(" FOR SHARE");
+
+        if (waitMode == LockWaitMode.NoWait)
+            sb.Append(" NOWAIT");
+        else if (waitMode == LockWaitMode.SkipLocked)
+            sb.Append(" SKIP LOCKED");
+    }
+
     public override Func<Query, ConnectorBase, Exception, int> OnExecuteNonQueryException => (qry, conn, ex) =>
     {
         if (ex is MySqlConnector.MySqlException myex &&

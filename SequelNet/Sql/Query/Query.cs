@@ -26,6 +26,7 @@ public partial class Query
     private List<DbParameterWrapper>? _StoredProcedureParameters = null;
     internal Dictionary<string, TableSchema> TableAliasMap = new Dictionary<string, TableSchema>();
     private QueryHint _QueryHint = QueryHint.None;
+    private LockWaitMode _LockWaitMode = LockWaitMode.Wait;
     private GroupByHint _GroupByHint = GroupByHint.None;
     private List<QueryCombineData>? _QueryCombineData = null;
 
@@ -210,7 +211,30 @@ public partial class Query
     /// <returns>Current <see cref="Query"/> object</returns>
     public Query Hint(QueryHint queryHint)
     {
+        return Hint(queryHint, LockWaitMode.Wait);
+    }
+
+    /// <summary>
+    /// Sets the locking read strength and the response to a locked row.
+    /// </summary>
+    public Query Hint(QueryHint queryHint, LockWaitMode lockWaitMode)
+    {
+        if (queryHint != QueryHint.None &&
+            queryHint != QueryHint.ForUpdate &&
+            queryHint != QueryHint.LockInShareMode &&
+            queryHint != QueryHint.ForShare)
+            throw new ArgumentOutOfRangeException(nameof(queryHint));
+
+        if (lockWaitMode != LockWaitMode.Wait &&
+            lockWaitMode != LockWaitMode.NoWait &&
+            lockWaitMode != LockWaitMode.SkipLocked)
+            throw new ArgumentOutOfRangeException(nameof(lockWaitMode));
+
+        if (queryHint == QueryHint.None && lockWaitMode != LockWaitMode.Wait)
+            throw new ArgumentException("A lock wait mode requires a locking read.", nameof(lockWaitMode));
+
         _QueryHint = queryHint;
+        _LockWaitMode = lockWaitMode;
         return this;
     }
 

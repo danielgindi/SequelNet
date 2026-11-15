@@ -19,6 +19,22 @@ public class PostgreSQLLanguageFactory : LanguageFactory
 
     #region Syntax
 
+    public override void BuildSelectLockClause(
+        QueryHint lockHint,
+        LockWaitMode waitMode,
+        StringBuilder sb)
+    {
+        if (lockHint == QueryHint.None)
+            return;
+
+        sb.Append(lockHint == QueryHint.ForUpdate ? " FOR UPDATE" : " FOR SHARE");
+
+        if (waitMode == LockWaitMode.NoWait)
+            sb.Append(" NOWAIT");
+        else if (waitMode == LockWaitMode.SkipLocked)
+            sb.Append(" SKIP LOCKED");
+    }
+
     public override bool UpdateFromInsteadOfJoin => true;
     public override bool UpdateJoinRequiresFromLeftTable => false;
 

@@ -14,6 +14,7 @@ public class DatabaseErrorTests
     [TestCase(1913, DatabaseError.DuplicateObject)]
     [TestCase(2714, DatabaseError.DuplicateObject)]
     [TestCase(207, DatabaseError.UndefinedColumn)]
+    [TestCase(1222, DatabaseError.LockNotAvailable)]
     [TestCase(3701, DatabaseError.Unknown)]
     [TestCase(102, DatabaseError.Unknown)]
     public void GetDatabaseError_ClassifiesSqlServerErrors(int number, DatabaseError expected)
@@ -41,6 +42,7 @@ public class DatabaseErrorTests
     [TestCase("42703", DatabaseError.UndefinedColumn)]
     [TestCase("42704", DatabaseError.UndefinedObject)]
     [TestCase("42P01", DatabaseError.UndefinedTable)]
+    [TestCase("55P03", DatabaseError.LockNotAvailable)]
     [TestCase("42601", DatabaseError.Unknown)]
     public void GetDatabaseError_ClassifiesPostgreSqlErrors(string sqlState, DatabaseError expected)
     {
@@ -117,6 +119,10 @@ public class DatabaseErrorTests
     [TestCase(1054, DatabaseError.UndefinedColumn, true)]
     [TestCase(1061, DatabaseError.DuplicateIndex, false)]
     [TestCase(1061, DatabaseError.DuplicateIndex, true)]
+    [TestCase(3572, DatabaseError.LockNotAvailable, false)]
+    [TestCase(3572, DatabaseError.LockNotAvailable, true)]
+    [TestCase(1205, DatabaseError.LockNotAvailable, false)]
+    [TestCase(1205, DatabaseError.LockNotAvailable, true)]
     [TestCase(1064, DatabaseError.Unknown, false)]
     [TestCase(1064, DatabaseError.Unknown, true)]
     public void GetDatabaseError_ClassifiesProviderExceptions(

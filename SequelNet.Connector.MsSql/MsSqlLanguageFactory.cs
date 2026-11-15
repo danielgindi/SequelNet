@@ -1039,6 +1039,44 @@ public class MsSqlLanguageFactory : LanguageFactory
         return ret;
     }
 
+    public override void BuildSelectLockClause(
+        QueryHint lockHint,
+        LockWaitMode waitMode,
+        StringBuilder sb)
+    {
+        // SQL Server renders locking hints beside each table reference.
+    }
+
+    public override void BuildSelectTableHints(
+        IndexHintList indexHints,
+        QueryHint lockHint,
+        LockWaitMode waitMode,
+        bool isPhysicalTable,
+        StringBuilder sb,
+        ConnectorBase conn,
+        Query relatedQuery)
+    {
+        if (lockHint == QueryHint.None)
+        {
+            base.BuildSelectTableHints(indexHints, lockHint, waitMode, isPhysicalTable, sb, conn, relatedQuery);
+            return;
+        }
+
+        if (!isPhysicalTable)
+            throw new NotSupportedException("SQL Server locking reads require physical tables in FROM and JOIN.");
+
+        sb.Append(lockHint == QueryHint.ForUpdate ? " WITH(UPDLOCK" : " WITH(REPEATABLEREAD");
+
+        if (waitMode == LockWaitMode.NoWait)
+            sb.Append(",NOWAIT");
+        else if (waitMode == LockWaitMode.SkipLocked)
+            sb.Append(",READPAST");
+
+        AppendIndexHints(indexHints, sb, true);
+
+        sb.Append(')');
+    }
+
     public override void BuildIndexHints(
         IndexHintList hints,
         StringBuilder sb, ConnectorBase conn, Query relatedQuery)
@@ -1048,25 +1086,32 @@ public class MsSqlLanguageFactory : LanguageFactory
         
         sb.Append(" WITH(");
         
-        var isFirstHint = true;
-        foreach (var hint in hints)
-        {
-            if (!isFirstHint) sb.Append(",");
-            else isFirstHint = false;
-
-            sb.Append("INDEX(");
-            var isFirstIndex = true;
-            foreach (var index in hint.IndexNames)
-            {
-                if (!isFirstIndex) sb.Append(",");
-                else isFirstIndex = false;
-
-                sb.Append(WrapFieldName(index));
-            }
-            sb.Append(")");
-        }
+        AppendIndexHints(hints, sb, false);
 
         sb.Append(")");
+    }
+
+    private void AppendIndexHints(IndexHintList hints, StringBuilder sb, bool hasPreviousHint)
+    {
+        if (hints == null)
+            return;
+
+        foreach (var hint in hints)
+        {
+            if (hasPreviousHint)
+                sb.Append(',');
+
+            sb.Append("INDEX(");
+            for (int i = 0; i < hint.IndexNames.Length; i++)
+            {
+                if (i > 0)
+                    sb.Append(',');
+
+                sb.Append(WrapFieldName(hint.IndexNames[i]));
+            }
+            sb.Append(')');
+            hasPreviousHint = true;
+        }
     }
 
     #endregion

@@ -394,6 +394,36 @@ public class LanguageFactory
         }
     }
 
+    /// <summary>
+    /// Renders hints attached to a SELECT table reference.
+    /// </summary>
+    public virtual void BuildSelectTableHints(
+        IndexHintList indexHints,
+        QueryHint lockHint,
+        LockWaitMode waitMode,
+        bool isPhysicalTable,
+        StringBuilder sb,
+        ConnectorBase conn,
+        Query relatedQuery)
+    {
+        if (indexHints != null && indexHints.Count > 0)
+            BuildIndexHints(indexHints, sb, conn, relatedQuery);
+    }
+
+    /// <summary>
+    /// Renders the trailing locking clause for a SELECT statement.
+    /// </summary>
+    public virtual void BuildSelectLockClause(
+        QueryHint lockHint,
+        LockWaitMode waitMode,
+        StringBuilder sb)
+    {
+        if (lockHint == QueryHint.None)
+            return;
+
+        throw new NotSupportedException("Locking reads are not supported by this database.");
+    }
+
     public virtual void BuildColumnProperties(TableSchema.Column column, bool noDefault, StringBuilder sb, ConnectorBase conn, Query relatedQuery)
     {
         sb.Append(WrapFieldName(column.Name));

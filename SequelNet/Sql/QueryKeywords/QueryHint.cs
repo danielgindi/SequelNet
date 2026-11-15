@@ -5,19 +5,21 @@ public enum QueryHint
     None,
 
     /// <summary>
-    /// Will issue a SELECT ... FOR UPDATE query.
-    /// This will ensure that the DB will lock the rows involved in the query.
-    /// * Applies only when ever there's no auto-commit, i.e inside a transaction.
-    /// * Supported in both MySql and MSSql
+    /// Requests a locking read for rows that may be updated.
+    /// Use inside a transaction to keep locks across subsequent statements.
+    /// Supported in MySQL, PostgreSQL, and SQL Server.
     /// </summary>
     ForUpdate,
 
     /// <summary>
-    /// Will issue a SELECT ... LOCK IN SHARED MODE query.
-    /// Sets a shared mode lock on the rows read in the query. A shared mode lock enables other sessions to read the rows but not to modify them.
-    /// The rows read are the latest available, so if they belong to another transaction that has not yet committed, the read blocks until that transaction ends.
-    /// * Applies only when ever there's no auto-commit, i.e inside a transaction.
-    /// * Supported in MySql
+    /// Requests a shared locking read. The legacy MySQL name is retained for compatibility.
+    /// Use inside a transaction to keep locks across subsequent statements.
+    /// Supported in MySQL, PostgreSQL, and SQL Server.
     /// </summary>
-    LockInShareMode
+    LockInShareMode,
+
+    /// <summary>
+    /// Requests a shared locking read using FOR SHARE where supported.
+    /// </summary>
+    ForShare
 }

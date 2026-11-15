@@ -37,4 +37,7 @@ public enum DatabaseError
 
     /// <summary>A referenced database object does not exist, or a drop target is not defined.</summary>
     UndefinedObject,
+
+    /// <summary>A lock could not be acquired within the permitted wait time.</summary>
+    LockNotAvailable,
 }

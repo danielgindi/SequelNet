@@ -25,6 +25,7 @@ public class MySqlConnector : ConnectorBase
             1050 => DatabaseError.DuplicateTable,
             1054 => DatabaseError.UndefinedColumn,
             1061 => DatabaseError.DuplicateIndex,
+            1205 or 3572 => DatabaseError.LockNotAvailable,
             _ => DatabaseError.Unknown
         };
     }
