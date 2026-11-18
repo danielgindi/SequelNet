@@ -26,6 +26,7 @@ public class PostgreSQLConnector : ConnectorBase
             PostgresErrorCodes.UndefinedTable => DatabaseError.UndefinedTable,
             PostgresErrorCodes.UndefinedObject => DatabaseError.UndefinedObject,
             PostgresErrorCodes.LockNotAvailable => DatabaseError.LockNotAvailable,
+            PostgresErrorCodes.DeadlockDetected => DatabaseError.Deadlock,
             _ => DatabaseError.Unknown
         };
     }

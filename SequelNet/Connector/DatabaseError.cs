@@ -40,4 +40,7 @@ public enum DatabaseError
 
     /// <summary>A lock could not be acquired within the permitted wait time.</summary>
     LockNotAvailable,
+
+    /// <summary>A transaction was aborted after the database detected a deadlock.</summary>
+    Deadlock,
 }

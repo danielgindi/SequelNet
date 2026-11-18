@@ -28,6 +28,7 @@ public class MsSqlConnector : ConnectorBase
                 1913 or 2714 => DatabaseError.DuplicateObject,
                 207 or 4924 => DatabaseError.UndefinedColumn,
                 1222 => DatabaseError.LockNotAvailable,
+                1205 => DatabaseError.Deadlock,
                 _ => DatabaseError.Unknown
             };
 

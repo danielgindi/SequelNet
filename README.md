@@ -84,6 +84,7 @@ categories mean missing objects, including missing drop targets.
 | `UndefinedColumn` | 1054 | 207, 4924 | 42703 | 3381 |
 | `UndefinedTable` | — | — | 42P01 | 3376 |
 | `UndefinedObject` | 1091 | 3728 | 42704 | 3372 |
+| `Deadlock` | 1213 | 1205 | 40P01 | — |
 
 Some provider conditions have broader meanings:
 
