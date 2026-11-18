@@ -15,5 +15,5 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyCulture("")]
 [assembly: ComVisible(false)]
 [assembly: NeutralResourcesLanguage("en-US")]
-[assembly: AssemblyVersion("3.0.167")]
-[assembly: AssemblyFileVersion("3.0.167")]
+[assembly: AssemblyVersion("3.0.168")]
+[assembly: AssemblyFileVersion("3.0.168")]
