@@ -7,6 +7,27 @@ namespace SequelNet.SchemaGenerator;
 
 public partial class GeneratorCore
 {
+    private static bool TryParseDateTimeKeyword(
+        string keyword,
+        string typeName,
+        out int? fractionalSecondsPrecision)
+    {
+        fractionalSecondsPrecision = null;
+
+        if (keyword.Equals(typeName, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (!keyword.StartsWith(typeName + "(", StringComparison.OrdinalIgnoreCase) ||
+            !keyword.EndsWith(")", StringComparison.Ordinal))
+            return false;
+
+        var precisionText = keyword.Substring(typeName.Length + 1, keyword.Length - typeName.Length - 2);
+        if (!int.TryParse(precisionText, out var precision))
+            return false;
+
+        fractionalSecondsPrecision = precision;
+        return true;
+    }
 
     private static readonly char[] TrimScriptChars = new[] { ' ', '*', '\t', '\uFEFF' };
     private static readonly char[] TrimScriptAndQuotesChars = new[] { ' ', '*', '"', '\t' };
@@ -718,19 +739,19 @@ public partial class GeneratorCore
                     {
                         dalColumn.Type = DalColumnType.TGeographicMultiSurface;
                     }
-                    else if (columnKeyword.Equals("DATETIME", StringComparison.OrdinalIgnoreCase))
+                    else if (TryParseDateTimeKeyword(columnKeyword, "DATETIME", out dalColumn.FractionalSecondsPrecision))
                     {
                         dalColumn.Type = DalColumnType.TDateTime;
                     }
-                    else if (columnKeyword.Equals("DATETIME_UTC", StringComparison.OrdinalIgnoreCase))
+                    else if (TryParseDateTimeKeyword(columnKeyword, "DATETIME_UTC", out dalColumn.FractionalSecondsPrecision))
                     {
                         dalColumn.Type = DalColumnType.TDateTimeUtc;
                     }
-                    else if (columnKeyword.Equals("DATETIME_LOCAL", StringComparison.OrdinalIgnoreCase))
+                    else if (TryParseDateTimeKeyword(columnKeyword, "DATETIME_LOCAL", out dalColumn.FractionalSecondsPrecision))
                     {
                         dalColumn.Type = DalColumnType.TDateTimeLocal;
                     }
-                    else if (columnKeyword.Equals("DATETIMEOFFSET", StringComparison.OrdinalIgnoreCase))
+                    else if (TryParseDateTimeKeyword(columnKeyword, "DATETIMEOFFSET", out dalColumn.FractionalSecondsPrecision))
                     {
                         dalColumn.Type = DalColumnType.TDateTimeOffset;
                     }

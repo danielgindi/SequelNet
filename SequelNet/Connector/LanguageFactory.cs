@@ -1239,7 +1239,21 @@ public class LanguageFactory
 
     public virtual string FormatDateTime(DateTime dateTime)
     {
-        return dateTime.ToString("yyyy'-'MM'-'dd HH':'mm':'ss", DefaultCulture);
+        return FormatDateTimeWithFractionalSeconds(dateTime, 7);
+    }
+
+    protected string FormatDateTimeWithFractionalSeconds(DateTime dateTime, int digits)
+    {
+        var value = dateTime.ToString("yyyy'-'MM'-'dd HH':'mm':'ss", DefaultCulture);
+        var fractionalTicks = dateTime.Ticks % TimeSpan.TicksPerSecond;
+        if (fractionalTicks == 0)
+            return value;
+
+        var fractionalSeconds = fractionalTicks.ToString("D7", DefaultCulture)
+            .Substring(0, digits)
+            .TrimEnd('0');
+
+        return fractionalSeconds.Length == 0 ? value : value + "." + fractionalSeconds;
     }
 
     public virtual string FormatDateTime(DateTimeOffset dateTime)

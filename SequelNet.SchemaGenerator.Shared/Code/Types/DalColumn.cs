@@ -18,6 +18,7 @@ public class DalColumn
 	public int MaxLength;
 	public int Precision;
 	public int Scale;
+	public int? FractionalSecondsPrecision;
 	public string? DefaultValue;
 	public string? ActualDefaultValue;
 	public bool HasDefault = false;

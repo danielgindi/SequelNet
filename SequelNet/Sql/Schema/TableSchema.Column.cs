@@ -34,6 +34,7 @@ public partial class TableSchema
         private int _MaxLength;
         public short NumberPrecision;
         public short NumberScale;
+        public int? FractionalSecondsPrecision;
         public string Charset;
         public string Collate;
         public ValueWrapper? ComputedColumn;
@@ -71,7 +72,12 @@ public partial class TableSchema
         {
             get
             {
-                DataTypeDef dataTypeDef = new DataTypeDef { Type = ActualDataType, Charset = Charset };
+                DataTypeDef dataTypeDef = new DataTypeDef
+                {
+                    Type = ActualDataType,
+                    Charset = Charset,
+                    FractionalSecondsPrecision = FractionalSecondsPrecision
+                };
 
                 if (SRID != null)
                 {

@@ -125,6 +125,9 @@ public partial class GeneratorCore
 
         AppendInit(stringBuilder, "NumberScale", dalCol.Scale.ToString());
 
+        if (dalCol.FractionalSecondsPrecision.HasValue)
+            AppendInit(stringBuilder, "FractionalSecondsPrecision", dalCol.FractionalSecondsPrecision.Value.ToString());
+
         AppendInitIfTrue(stringBuilder, "AutoIncrement", dalCol.AutoIncrement);
 
         AppendInitIfTrue(stringBuilder, "IsPrimaryKey", dalCol.IsPrimaryKey);

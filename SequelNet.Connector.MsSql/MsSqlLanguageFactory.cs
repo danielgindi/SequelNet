@@ -645,10 +645,14 @@ public class MsSqlLanguageFactory : LanguageFactory
                 typeString = "bit";
                 break;
             case DataType.DateTime:
-                typeString = "DATETIME";
+                typeString = typeDef.FractionalSecondsPrecision.HasValue
+                    ? $"DATETIME2({typeDef.FractionalSecondsPrecision.Value})"
+                    : "DATETIME";
                 break;
             case DataType.DateTimeOffset:
-                typeString = "DATETIMEOFFSET";
+                typeString = typeDef.FractionalSecondsPrecision.HasValue
+                    ? $"DATETIMEOFFSET({typeDef.FractionalSecondsPrecision.Value})"
+                    : "DATETIMEOFFSET";
                 break;
             case DataType.Date:
                 typeString = "DATE";
@@ -1155,7 +1159,7 @@ public class MsSqlLanguageFactory : LanguageFactory
 
     public override string FormatDateTime(DateTime dateTime)
     {
-        return "CAST(" + dateTime.ToString(@"yyyy-MM-dd HH:mm:ss.fff") + " AS DATETIME)";
+        return FormatDateTimeWithFractionalSeconds(dateTime, 7);
     }
     
     public override string FormatCreateDate(int year, int month, int day)

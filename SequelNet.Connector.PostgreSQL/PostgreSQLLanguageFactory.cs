@@ -479,10 +479,14 @@ public class PostgreSQLLanguageFactory : LanguageFactory
                 typeString = "BOOLEAN";
                 break;
             case DataType.DateTime:
-                typeString = "TIMESTAMP";
+                typeString = typeDef.FractionalSecondsPrecision.HasValue
+                    ? $"TIMESTAMP({typeDef.FractionalSecondsPrecision.Value})"
+                    : "TIMESTAMP";
                 break;
             case DataType.DateTimeOffset:
-                typeString = "TIMESTAMP";
+                typeString = typeDef.FractionalSecondsPrecision.HasValue
+                    ? $"TIMESTAMP({typeDef.FractionalSecondsPrecision.Value})"
+                    : "TIMESTAMP";
                 break;
             case DataType.Date:
                 typeString = "DATE";
@@ -1288,7 +1292,7 @@ public class PostgreSQLLanguageFactory : LanguageFactory
 
     public override string FormatDateTime(DateTime dateTime)
     {
-        return dateTime.ToString(@"yyyy-MM-dd HH:mm:ss");
+        return FormatDateTimeWithFractionalSeconds(dateTime, 6);
     }
 
     public override string EscapeLike(string expression)

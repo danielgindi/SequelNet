@@ -622,11 +622,15 @@ public class MySqlLanguageFactory : LanguageFactory
                 break;
 
             case DataType.DateTime:
-                typeString = "DATETIME";
+                typeString = typeDef.FractionalSecondsPrecision.HasValue
+                    ? $"DATETIME({typeDef.FractionalSecondsPrecision.Value})"
+                    : "DATETIME";
                 break;
 
             case DataType.DateTimeOffset:
-                typeString = "DATETIME";
+                typeString = typeDef.FractionalSecondsPrecision.HasValue
+                    ? $"DATETIME({typeDef.FractionalSecondsPrecision.Value})"
+                    : "DATETIME";
                 break;
 
             case DataType.Date:
@@ -1580,7 +1584,7 @@ public class MySqlLanguageFactory : LanguageFactory
 
     public override string FormatDateTime(DateTime dateTime)
     {
-        return dateTime.ToString(@"yyyy-MM-dd HH:mm:ss");
+        return FormatDateTimeWithFractionalSeconds(dateTime, 6);
     }
 
     public override string EscapeLike(string expression)

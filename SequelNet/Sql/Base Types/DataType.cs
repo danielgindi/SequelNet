@@ -306,6 +306,7 @@ public class DataTypeDef
 {
     public DataType Type;
     public int MaxLength;
+    public int? FractionalSecondsPrecision;
 
     /// <summary>
     /// Number of digits in the number (excluding the decimal period)

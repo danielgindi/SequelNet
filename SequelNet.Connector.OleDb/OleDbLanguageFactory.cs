@@ -478,7 +478,9 @@ public class OleDbLanguageFactory : LanguageFactory
                 typeString = "BIT";
                 break;
             case DataType.DateTime:
-                typeString = "DATETIME";
+                typeString = typeDef.FractionalSecondsPrecision.HasValue
+                    ? $"DATETIME({typeDef.FractionalSecondsPrecision.Value})"
+                    : "DATETIME";
                 break;
             case DataType.Date:
                 typeString = "DATE";
@@ -768,7 +770,7 @@ public class OleDbLanguageFactory : LanguageFactory
 
     public override string FormatDateTime(DateTime dateTime)
     {
-        return dateTime.ToString(@"yyyy-MM-dd HH:mm:ss");
+        return FormatDateTimeWithFractionalSeconds(dateTime, 7);
     }
 
     public override string EscapeLike(string expression)

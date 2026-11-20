@@ -4,6 +4,42 @@ namespace SequelNet.SchemaGenerator.Shared.Tests.Rendering;
 
 public class DateTimeTypeTests
 {
+    [Theory]
+    [InlineData("DATETIME(0)", "GetDateTime(Columns.When)", 0)]
+    [InlineData("DATETIME(3)", "GetDateTime(Columns.When)", 3)]
+    [InlineData("DATETIME_UTC(6)", "GetDateTimeUtc(Columns.When)", 6)]
+    [InlineData("DATETIME_LOCAL(3)", "GetDateTimeLocal(Columns.When)", 3)]
+    [InlineData("DATETIMEOFFSET(7)", "GetDateTimeOffset(Columns.When)", 7)]
+    [InlineData("DATETIME(9)", "GetDateTime(Columns.When)", 9)]
+    public void FractionalDateTimeKeywords_PreservePrecisionAndReadPath(
+        string keyword,
+        string reader,
+        int precision)
+    {
+        var result = SequelNet.SchemaGenerator.GeneratorCore.GenerateDalClass($"""
+            MyTable
+            dbo.MyTable
+            Id: PRIMARY KEY; INT;
+            When: {keyword};
+            """);
+
+        Assert.Contains($"FractionalSecondsPrecision = {precision}", result.Code);
+        Assert.Contains(reader, result.Code);
+    }
+
+    [Fact]
+    public void DateTimeWithoutPrecision_LeavesSchemaPrecisionUnspecified()
+    {
+        var result = SequelNet.SchemaGenerator.GeneratorCore.GenerateDalClass("""
+            MyTable
+            dbo.MyTable
+            Id: PRIMARY KEY; INT;
+            When: DATETIME;
+            """);
+
+        Assert.DoesNotContain("FractionalSecondsPrecision", result.Code);
+    }
+
     [Fact]
     public void Read_For_DateTime_Uses_GetDateTime()
     {
