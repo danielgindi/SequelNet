@@ -1126,6 +1126,29 @@ public class LanguageFactory
         return $"UNHEX({StringUtils.ToHex(value)})";
     }
 
+    /// <summary>
+    /// Prepares a column value, truncating date-time fractions to the requested precision.
+    /// </summary>
+    public virtual string PrepareValue(
+        ConnectorBase conn,
+        object value,
+        Query relatedQuery,
+        int fractionalSecondsPrecision)
+    {
+        var precision = Math.Max(0, Math.Min(7, fractionalSecondsPrecision));
+        var ticksPerUnit = (long)Math.Pow(10, 7 - precision);
+        var unwrappedValue = value;
+        while (unwrappedValue is ValueWrapper wrapper && wrapper.Type == ValueObjectType.Value)
+            unwrappedValue = wrapper.Value;
+
+        if (unwrappedValue is DateTime dateTime)
+            value = dateTime.AddTicks(-(dateTime.Ticks % ticksPerUnit));
+        else if (unwrappedValue is DateTimeOffset dateTimeOffset)
+            value = dateTimeOffset.AddTicks(-(dateTimeOffset.Ticks % ticksPerUnit));
+
+        return PrepareValue(conn, value, relatedQuery);
+    }
+
     public virtual string PrepareValue(ConnectorBase conn, object value, Query relatedQuery = null)
     {
         if (value == null || value is DBNull)

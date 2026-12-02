@@ -512,7 +512,11 @@ public partial class Query
             return;
         }
 
-        outputBuilder.Append(connection.Language.PrepareValue(connection, value, relatedQuery));
+        outputBuilder.Append(connection.Language.PrepareValue(
+            connection,
+            value,
+            relatedQuery,
+            columnDefinition.FractionalSecondsPrecision ?? 0));
     }
 
     /// <summary>
