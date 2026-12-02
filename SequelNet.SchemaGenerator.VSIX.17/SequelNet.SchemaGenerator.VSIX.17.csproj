@@ -84,10 +84,10 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.14.40265" ExcludeAssets="runtime">
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="18.12.1606" ExcludeAssets="runtime">
       <IncludeAssets>compile; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.5.40034">
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.12.1606">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -108,15 +108,10 @@
   <PropertyGroup>
     <VSCodeExtensionDirectory>$(MSBuildProjectDirectory)\..\SequelNet.SchemaGenerator.VSCode</VSCodeExtensionDirectory>
   </PropertyGroup>
-  <Target Name="RestoreVSCodeExtensionDependencies"
-          Inputs="$(VSCodeExtensionDirectory)\package-lock.json"
-          Outputs="$(VSCodeExtensionDirectory)\node_modules\.package-lock.json">
+  <Target Name="RestoreVSCodeExtensionDependencies" Inputs="$(VSCodeExtensionDirectory)\package-lock.json" Outputs="$(VSCodeExtensionDirectory)\node_modules\.package-lock.json">
     <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="$(VSCodeExtensionDirectory)" />
   </Target>
-  <Target Name="BuildVSCodeExtensionPackage"
-          AfterTargets="Build"
-          DependsOnTargets="RestoreVSCodeExtensionDependencies"
-          Condition="'$(DesignTimeBuild)' != 'true'">
+  <Target Name="BuildVSCodeExtensionPackage" AfterTargets="Build" DependsOnTargets="RestoreVSCodeExtensionDependencies" Condition="'$(DesignTimeBuild)' != 'true'">
     <Exec Command="npm run package" WorkingDirectory="$(VSCodeExtensionDirectory)" />
   </Target>
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
