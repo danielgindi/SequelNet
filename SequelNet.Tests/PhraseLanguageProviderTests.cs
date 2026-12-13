@@ -1608,6 +1608,81 @@ public class PhraseLanguageProviderTests
             StringSplitOptions.None).Length - 1;
     }
 
+    [TestCase(DataType.Decimal, 18, 2, "DECIMAL(18, 2)")]
+    [TestCase(DataType.Decimal, 18, 0, "DECIMAL(18, 0)")]
+    [TestCase(DataType.Decimal, 65, 30, "DECIMAL(65, 30)")]
+    [TestCase(DataType.Decimal, 0, 0, "DECIMAL")]
+    [TestCase(DataType.Numeric, 18, 2, "DECIMAL(18, 2)")]
+    [TestCase(DataType.Numeric, 18, 0, "DECIMAL(18, 0)")]
+    [TestCase(DataType.Numeric, 65, 30, "DECIMAL(65, 30)")]
+    [TestCase(DataType.Numeric, 0, 0, "DECIMAL")]
+    [TestCase(DataType.Money, 18, 2, "DECIMAL(18, 2)")]
+    [TestCase(DataType.Money, 18, 0, "DECIMAL(18, 0)")]
+    [TestCase(DataType.Money, 65, 30, "DECIMAL(65, 30)")]
+    [TestCase(DataType.Money, 0, 0, "DECIMAL")]
+    public void MySqlDecimalCasts_PreservePrecisionAndScale(
+        DataType type,
+        short precision,
+        short scale,
+        string expectedType)
+    {
+        var typeDef = new DataTypeDef
+        {
+            Type = type,
+            Precision = precision,
+            Scale = scale
+        };
+
+        foreach (var provider in MySqlProviders("8.0.21"))
+        {
+            using var connector = new TestConnector(ConnectorBase.SqlServiceType.MYSQL, provider);
+            var expectedColumnType = type == DataType.Numeric
+                ? expectedType.Replace("DECIMAL", "NUMERIC")
+                : expectedType;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(
+                    Build(new Cast(Literal("value"), typeDef), connector),
+                    Is.EqualTo($"CAST(value AS {expectedType})"),
+                    provider.GetType().Name);
+                Assert.That(
+                    provider.BuildDataTypeDef(typeDef).typeString,
+                    Is.EqualTo(expectedColumnType),
+                    provider.GetType().Name);
+            }
+        }
+    }
+
+    [TestCase("8.0.16", DataType.Float, "FLOAT")]
+    [TestCase("8.0.17", DataType.Float, "FLOAT")]
+    [TestCase("8.0.21", DataType.Float, "FLOAT")]
+    [TestCase("8.0.16", DataType.Double, "DOUBLE")]
+    [TestCase("8.0.17", DataType.Double, "DOUBLE")]
+    [TestCase("8.0.21", DataType.Double, "DOUBLE")]
+    public void MySqlFloatingPointCasts_OmitPrecisionAndScale(
+        string version,
+        DataType type,
+        string expectedType)
+    {
+        var typeDef = new DataTypeDef
+        {
+            Type = type,
+            Precision = 18,
+            Scale = 2
+        };
+
+        foreach (var provider in MySqlProviders(version))
+        {
+            using var connector = new TestConnector(ConnectorBase.SqlServiceType.MYSQL, provider);
+
+            Assert.That(
+                Build(new Cast(Literal("value"), typeDef), connector),
+                Is.EqualTo($"CAST(value AS {expectedType})"),
+                provider.GetType().Name);
+        }
+    }
+
     private static IEnumerable<LanguageFactory> MySqlProviders(string version)
     {
         yield return new MySqlLanguageFactory(new MySqlMode { Version = version });

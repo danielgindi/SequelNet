@@ -644,7 +644,9 @@ public class MySqlLanguageFactory : LanguageFactory
             case DataType.Numeric:
                 if (forCast)
                 {
-                    typeString = "DECIMAL";
+                    typeString = typeDef.Precision > 0
+                        ? $"DECIMAL({typeDef.Precision}, {typeDef.Scale})"
+                        : "DECIMAL";
                     break;
                 }
 
@@ -681,7 +683,7 @@ public class MySqlLanguageFactory : LanguageFactory
                 break;
 
             case DataType.Decimal:
-                if (typeDef.Precision > 0 && !forCast)
+                if (typeDef.Precision > 0)
                 {
                     typeString = $"DECIMAL({typeDef.Precision}, {typeDef.Scale})";
                 }
@@ -692,7 +694,7 @@ public class MySqlLanguageFactory : LanguageFactory
                 break;
 
             case DataType.Money:
-                if (typeDef.Precision > 0 && !forCast)
+                if (typeDef.Precision > 0)
                 {
                     typeString = $"DECIMAL({typeDef.Precision}, {typeDef.Scale})";
                 }
