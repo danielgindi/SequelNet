@@ -1,260 +1,135 @@
-using EnvDTE;
-using EnvDTE80;
-using Microsoft.VisualStudio.Shell;
-using Microsoft.VisualStudio.Shell.Interop;
-using System;
-using System.ComponentModel.Design;
-using System.Text.RegularExpressions;
-using System.Windows.Forms;
-using Task = System.Threading.Tasks.Task;
+using Microsoft.VisualStudio.Extensibility;
+using Microsoft.VisualStudio.Extensibility.Commands;
+using Microsoft.VisualStudio.Extensibility.Documents;
+using Microsoft.VisualStudio.Extensibility.Editor;
+using Microsoft.VisualStudio.Extensibility.Shell;
 
-namespace SequelNet.SchemaGenerator.VSIX
+namespace SequelNet.SchemaGenerator.VSIX;
+
+[VisualStudioContribution]
+internal sealed class GenerateCommand : Command
 {
-    /// <summary>
-    /// Command handler
-    /// </summary>
-    internal sealed class GenerateCommand
+    public override CommandConfiguration CommandConfiguration => new("%SequelNet.GenerateCommand.DisplayName%")
     {
-        /// <summary>
-        /// Command ID.
-        /// </summary>
-        public const int CommandId = 0x0100;
+        Icon = new(ImageMoniker.KnownValues.Database, IconSettings.IconAndText),
+        EnabledWhen = ActivationConstraint.ClientContext(ClientContextKey.Shell.ActiveEditorContentType, ".+")
+    };
 
-        /// <summary>
-        /// Command menu group (command set GUID).
-        /// </summary>
-        public static readonly Guid CommandSet = new Guid("14b92cc9-41de-45e1-b4cd-f2ca6c8315cb");
-
-        /// <summary>
-        /// VS Package that provides this command, not null.
-        /// </summary>
-        private readonly AsyncPackage package;
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="GenerateCommand"/> class.
-        /// Adds our command handlers for menu (commands must exist in the command table file)
-        /// </summary>
-        /// <param name="package">Owner package, not null.</param>
-        /// <param name="commandService">Command service to add command to, not null.</param>
-        private GenerateCommand(AsyncPackage package, OleMenuCommandService commandService)
+    public override async Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+    {
+        var codeWasGenerated = false;
+        try
         {
-            this.package = package ?? throw new ArgumentNullException(nameof(package));
-            commandService = commandService ?? throw new ArgumentNullException(nameof(commandService));
+            using var textView = await context.GetActiveTextViewAsync(cancellationToken);
+            if (textView == null)
+                return;
 
-            var menuCommandID = new CommandID(CommandSet, CommandId);
-            var menuItem = new MenuCommand(this.Execute, menuCommandID);
-            commandService.AddCommand(menuItem);
-        }
+            var document = textView.Document;
+            var documentText = document.Text.CopyToString();
+            var indentation = await textView.GetOptionValueAsync(
+                new TextDocumentOption<int>("Tabs/IndentSize"), cancellationToken);
+            var tabSize = await textView.GetOptionValueAsync(KnownDocumentOptions.TabSizeOption, cancellationToken);
+            var spaces = await textView.GetOptionValueAsync(KnownDocumentOptions.ConvertTabsToSpacesOption, cancellationToken);
+            var settings = new EditorFormattingSettings(
+                Math.Max(1, indentation.ValueOrDefault(4)),
+                Math.Max(1, tabSize.ValueOrDefault(4)),
+                !spaces.ValueOrDefault(true));
+            var documentPath = document.Uri.IsFile
+                ? document.Uri.LocalPath
+                : Path.Combine(Path.GetTempPath(), "SequelNet.Untitled.cs");
+            IReadOnlyList<EditorConfigSource> configs = document.Uri.IsFile
+                ? await ReadEditorConfigsAsync(documentPath, cancellationToken)
+                : [];
+            var edit = await GenerationEdit.CreateAsync(
+                documentText,
+                textView.Selection.Start.Offset,
+                textView.Selection.Extent.Length,
+                textView.Selection.ActivePosition.Offset,
+                documentPath,
+                settings,
+                configs,
+                cancellationToken);
 
-        /// <summary>
-        /// Gets the instance of the command.
-        /// </summary>
-        public static GenerateCommand Instance
-        {
-            get;
-            private set;
-        }
+            if (edit.Warnings.Count > 0)
+                await Extensibility.Shell().ShowPromptAsync(
+                    string.Join(Environment.NewLine, edit.Warnings), PromptOptions.OK, cancellationToken);
 
-        /// <summary>
-        /// Gets the service provider from the owner package.
-        /// </summary>
-        private Microsoft.VisualStudio.Shell.IAsyncServiceProvider ServiceProvider
-        {
-            get
+            // Formatting and replacement form one text undo unit. Use only real positions here:
+            // the host's SetSelections validator cannot compare positions returned by Translate.
+            var response = await Extensibility.Editor().EditAsync(batch =>
             {
-                return this.package;
+                document.AsEditable(batch).Replace(new TextRange(document, edit.Start, edit.Length), edit.Text);
+            }, cancellationToken);
+
+            if (!response.Succeeded)
+            {
+                await Extensibility.Shell().ShowPromptAsync(
+                    "Visual Studio could not complete the edit. Review the document before running the command again. " +
+                    response.Message,
+                    PromptOptions.OK,
+                    cancellationToken);
+                return;
             }
-        }
 
-        /// <summary>
-        /// Initializes the singleton instance of the command.
-        /// </summary>
-        /// <param name="package">Owner package, not null.</param>
-        public static async Task InitializeAsync(AsyncPackage package)
-        {
-            // Switch to the main thread - the call to AddCommand in GenerateCommand's constructor requires
-            // the UI thread.
-            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
+            codeWasGenerated = true;
 
-            OleMenuCommandService commandService = await package.GetServiceAsync(typeof(IMenuCommandService)) as OleMenuCommandService;
-            Instance = new GenerateCommand(package, commandService);
-        }
-
-        /// <summary>
-        /// This function is the callback used to execute the command when the menu item is clicked.
-        /// See the constructor to see how the menu item is associated with this function using
-        /// OleMenuCommandService service and MenuCommand class.
-        /// </summary>
-        /// <param name="sender">Event sender.</param>
-        /// <param name="e">Event args.</param>
-        private void Execute(object sender, EventArgs e)
-        {
-            ThreadHelper.ThrowIfNotOnUIThread();
-
-            DTE2 dte = (DTE2)Package.GetGlobalService(typeof(DTE));
-
-            try
+            // Response keys are newly wrapped snapshots. Match the original editor's stable ID,
+            // including split views of the same document, rather than object identity or active tab.
+            var viewResult = response.TextViewEditResults?.FirstOrDefault(result =>
+                result.Key.RpcContract.Id == textView.RpcContract.Id && result.Key.Uri == textView.Uri).Value;
+            if (viewResult?.After is { } updatedView)
             {
-                Document activeDocument = dte.ActiveDocument;
-                TextDocument textDocument = activeDocument.Object() as TextDocument;
-                TextSelection selection = textDocument.Selection;
-                var documentStart = textDocument.StartPoint.CreateEditPoint();
-                string documentText = documentStart.GetText(textDocument.EndPoint);
-                string script;
-                int macroEndOffset;
-
-                if (!selection.IsEmpty)
+                using (updatedView)
                 {
-                    script = MacroLocator.Normalize(selection.Text);
-                    macroEndOffset = ToDocumentOffset(documentText, selection.BottomPoint.AbsoluteCharOffset);
-                }
-                else
-                {
-                    var macro = MacroLocator.Find(documentText, ToDocumentOffset(documentText, selection.ActivePoint.AbsoluteCharOffset));
-                    if (macro == null)
+                    var selectionResponse = await Extensibility.Editor().EditAsync(batch =>
                     {
-                        VsShellUtilities.ShowMessageBox(
-                            this.package,
-                            "Select a SequelNet macro, place the cursor inside one, or keep exactly one valid macro comment in the file.",
-                            "No macro found",
-                            OLEMSGICON.OLEMSGICON_INFO,
-                            OLEMSGBUTTON.OLEMSGBUTTON_OK,
-                            OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
-                        return;
-                    }
+                        var range = new TextRange(updatedView.Document, edit.Start, edit.Text.Length);
+                        updatedView.AsEditable(batch).SetSelections([new Selection(range)]);
+                    }, cancellationToken);
 
-                    script = macro.Script;
-                    macroEndOffset = macro.End;
+                    if (!selectionResponse.Succeeded)
+                        await Extensibility.Shell().ShowPromptAsync(
+                            "Code was generated, but the editor changed before its selection could be updated.",
+                            PromptOptions.OK,
+                            cancellationToken);
                 }
-                var generated = GeneratorCore.GenerateDalClass(script);
-                foreach (var warning in generated.Warnings)
-                    MessageBox.Show(warning);
-                string code = generated.Code;
-                string recordName = generated.Context.ClassName ?? string.Empty;
-
-                // Keep the macro in the file as the source of truth, and create or
-                // update only the generated region immediately after it.
-                var change = GeneratedRegion.CreateOrUpdateAfterMacro(documentText, macroEndOffset, code, recordName);
-                string changeText = ApplyDefaultIndentation(
-                    change.Text,
-                    LeadingWhitespaceAt(documentText, change.Start),
-                    GetIndentSize(textDocument));
-
-                if (change.Start < 0 || change.Length < 0 || change.Start + change.Length > documentText.Length)
-                    throw new InvalidOperationException("The generated-region edit range is outside the current document.");
-
-                var editStart = textDocument.StartPoint.CreateEditPoint();
-                editStart.MoveToAbsoluteOffset(ToDteAbsoluteOffset(documentText, change.Start));
-
-                if (change.Length == 0)
-                {
-                    editStart.Insert(changeText);
-                }
-                else
-                {
-                    var editEnd = textDocument.StartPoint.CreateEditPoint();
-                    editEnd.MoveToAbsoluteOffset(ToDteAbsoluteOffset(documentText, change.Start + change.Length));
-                    editStart.ReplaceText(editEnd, changeText, (int)vsEPReplaceTextOptions.vsEPReplaceTextAutoformat);
-                }
-
-                var updatedDocumentText = documentText.Substring(0, change.Start) + changeText +
-                    documentText.Substring(change.Start + change.Length);
-                FormatGeneratedRegion(dte, textDocument, updatedDocumentText, change.Start, changeText.Length);
-            }
-            catch (Exception exception)
-            {
-                VsShellUtilities.ShowMessageBox(
-                    this.package,
-                    exception.ToString(),
-                    "Failed to generate DAL code from script",
-                    OLEMSGICON.OLEMSGICON_INFO,
-                    OLEMSGBUTTON.OLEMSGBUTTON_OK,
-                    OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
             }
         }
-
-        private static string ApplyDefaultIndentation(string text, string baseIndentation, int indentSize)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return Regex.Replace(text, @"^([ ]*)(?=\S)", match =>
-            {
-                string indentation = match.Groups[1].Value;
-                int levels = indentation.Length / 4;
-                return baseIndentation + new string(' ', indentSize * levels) + indentation.Substring(levels * 4);
-            }, RegexOptions.Multiline);
         }
-
-        private static string LeadingWhitespaceAt(string text, int offset)
+        catch (Exception exception)
         {
-            int lineStart = text.LastIndexOf('\n', Math.Max(0, offset - 1)) + 1;
-            int end = lineStart;
-            while (end < text.Length && (text[end] == ' ' || text[end] == '\t'))
-                end++;
-
-            return text.Substring(lineStart, end - lineStart);
+            var message = codeWasGenerated
+                ? "Code was generated, but Visual Studio could not update its selection: "
+                : "Failed to generate DAL code from script: ";
+            await Extensibility.Shell().ShowPromptAsync(
+                message + exception.Message,
+                PromptOptions.OK,
+                cancellationToken);
         }
+    }
 
-        private static int GetIndentSize(TextDocument textDocument)
+    private async Task<IReadOnlyList<EditorConfigSource>> ReadEditorConfigsAsync(
+        string documentPath,
+        CancellationToken cancellationToken)
+    {
+        var configs = new List<EditorConfigSource>();
+        for (var directory = Path.GetDirectoryName(documentPath); directory != null; directory = Path.GetDirectoryName(directory))
         {
-            try
+            var configPath = Path.Combine(directory, ".editorconfig");
+            var openDocument = await Extensibility.Documents().GetOpenDocumentAsync(new Uri(configPath), cancellationToken);
+            if (openDocument != null)
             {
-                return Math.Max(1, textDocument.IndentSize);
+                var snapshot = await openDocument.AsTextDocumentAsync(Extensibility, cancellationToken);
+                if (snapshot != null)
+                    configs.Add(new EditorConfigSource(configPath, snapshot.Text.CopyToString()));
             }
-            catch
+            else if (File.Exists(configPath))
             {
-                return 4;
-            }
-        }
-
-        private static void FormatGeneratedRegion(DTE2 dte, TextDocument textDocument, string documentText, int start, int length)
-        {
-            ThreadHelper.ThrowIfNotOnUIThread();
-            try
-            {
-                var selection = textDocument.Selection;
-                selection.MoveToAbsoluteOffset(ToDteAbsoluteOffset(documentText, start), false);
-                selection.MoveToAbsoluteOffset(ToDteAbsoluteOffset(documentText, start + length), true);
-                dte.ExecuteCommand("Edit.FormatSelection");
-            }
-            catch
-            {
-                // Generation succeeds even when the active editor does not expose
-                // Visual Studio's formatting command (for example, a text editor).
+                configs.Add(new EditorConfigSource(configPath, await File.ReadAllTextAsync(configPath, cancellationToken)));
             }
         }
-
-        // EnvDTE counts a CRLF sequence as one absolute character, whereas
-        // .NET string offsets count both characters. All generator offsets are
-        // string offsets, so convert at the DTE boundary in both directions.
-        private static int ToDocumentOffset(string documentText, int dteAbsoluteOffset)
-        {
-            var remaining = Math.Max(0, dteAbsoluteOffset - 1);
-            var documentOffset = 0;
-            while (documentOffset < documentText.Length && remaining > 0)
-            {
-                if (documentText[documentOffset] == '\r' &&
-                    documentOffset + 1 < documentText.Length &&
-                    documentText[documentOffset + 1] == '\n')
-                    documentOffset++;
-
-                documentOffset++;
-                remaining--;
-            }
-            return documentOffset;
-        }
-
-        private static int ToDteAbsoluteOffset(string documentText, int documentOffset)
-        {
-            var dteAbsoluteOffset = 1;
-            for (var index = 0; index < documentOffset; index++)
-            {
-                if (documentText[index] == '\r' &&
-                    index + 1 < documentOffset &&
-                    documentText[index + 1] == '\n')
-                    index++;
-
-                dteAbsoluteOffset++;
-            }
-            return dteAbsoluteOffset;
-        }
+        return configs;
     }
 }

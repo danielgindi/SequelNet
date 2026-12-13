@@ -8,7 +8,7 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>SequelNet.Connector</RootNamespace>
     <AssemblyName>SequelNet.Connector.MsSql</AssemblyName>
-	<TargetFrameworks>netstandard2.0;netstandard2.1;net10.0</TargetFrameworks>
+	<TargetFrameworks>net10.0</TargetFrameworks>
     <FileAlignment>512</FileAlignment>
     <SignAssembly>true</SignAssembly>
     <LangVersion>10.0</LangVersion>
@@ -65,6 +65,8 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- Override SqlClient's vulnerable transitive version while remaining on .NET 10 packages. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SequelNet\SequelNet.csproj" />

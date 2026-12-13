@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
@@ -23,6 +24,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\SequelNet.SchemaGenerator.VSIX.17\MacroLocator.cs" Link="VSIX\MacroLocator.cs" />
+    <Compile Include="..\SequelNet.SchemaGenerator.VSIX.17\GenerationEdit.cs" Link="VSIX\GenerationEdit.cs" />
+    <Compile Include="..\SequelNet.SchemaGenerator.VSIX.17\GeneratedCodeFormatter.cs" Link="VSIX\GeneratedCodeFormatter.cs" />
     <ProjectReference Include="..\SequelNet.SchemaGenerator.Shared\SequelNet.SchemaGenerator.Shared.csproj" />
     <ProjectReference Include="..\SequelNet.SchemaGenerator.Cli\SequelNet.SchemaGenerator.Cli.csproj" />
   </ItemGroup>

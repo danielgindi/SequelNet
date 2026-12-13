@@ -39,22 +39,28 @@
         "sequelnet.generatorCommand": {
           "type": "string",
           "default": "",
-          "description": "Optional executable that overrides the bundled SequelNet schema generator CLI. The bundled CLI uses the .NET 8 runtime."
+          "description": "Optional executable that overrides the bundled SequelNet schema generator CLI. The bundled CLI uses the .NET 10 runtime."
         }
       }
     }
   },
   "scripts": {
-    "compile": "esbuild src/extension.ts --bundle --platform=node --external:vscode --outfile=dist/extension.js",
+    "compile": "npm run check && esbuild src/extension.ts --bundle --platform=node --external:vscode --outfile=dist/extension.js",
+    "check": "tsc --noEmit",
     "vscode:prepublish": "npm run compile",
     "package": "node scripts/package.js",
     "test": "esbuild src/macro.ts src/generatedRegion.ts src/formatting.ts --bundle --platform=node --format=cjs --outdir=.tmp && node test/macro.test.js && node test/generatedRegion.test.js && node test/formatting.test.js"
   },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "^11.0.13"
+    }
+  },
   "devDependencies": {
-    "@types/node": "^20.0.0",
+    "@types/node": "^22.20.8",
     "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^3.7.0",
-    "esbuild": "^0.25.0",
-    "typescript": "^5.7.0"
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
   }
 }

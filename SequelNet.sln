@@ -17,7 +17,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SequelNet.Connector.MySql2"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SequelNet.SchemaGenerator.Shared", "SequelNet.SchemaGenerator.Shared\SequelNet.SchemaGenerator.Shared.csproj", "{20C9AAE3-FFA7-464C-B8F5-5C92A7EFA554}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SequelNet.SchemaGenerator.VSIX.17", "SequelNet.SchemaGenerator.VSIX.17\SequelNet.SchemaGenerator.VSIX.17.csproj", "{5A1AB938-FFC2-4753-8116-EA6BE042587C}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SequelNet.SchemaGenerator.VSIX.17", "SequelNet.SchemaGenerator.VSIX.17\SequelNet.SchemaGenerator.VSIX.17.csproj", "{5A1AB938-FFC2-4753-8116-EA6BE042587C}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SequelNet.Extensions.DependencyInjection", "SequelNet.Extensions.DependencyInjection\SequelNet.Extensions.DependencyInjection.csproj", "{0C2052F3-5C13-45A6-B944-CFBB714BBC57}"
 EndProject
@@ -26,6 +26,36 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SequelNet.SchemaGenerator.Cli", "SequelNet.SchemaGenerator.Cli\SequelNet.SchemaGenerator.Cli.csproj", "{F7C6F353-C6B0-49D0-9FF9-54DB16DCC32D}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SequelNet.Tests", "SequelNet.Tests\SequelNet.Tests.csproj", "{AD652180-304F-FE5A-E9A2-C13110D0356D}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SequelNet.SchemaGenerator.VSCode", "SequelNet.SchemaGenerator.VSCode", "{681F559B-A5F0-4F55-8363-3251D366422D}"
+	ProjectSection(SolutionItems) = preProject
+		SequelNet.SchemaGenerator.VSCode\.vscodeignore = SequelNet.SchemaGenerator.VSCode\.vscodeignore
+		SequelNet.SchemaGenerator.VSCode\LICENSE = SequelNet.SchemaGenerator.VSCode\LICENSE
+		SequelNet.SchemaGenerator.VSCode\package.json = SequelNet.SchemaGenerator.VSCode\package.json
+		SequelNet.SchemaGenerator.VSCode\package-lock.json = SequelNet.SchemaGenerator.VSCode\package-lock.json
+		SequelNet.SchemaGenerator.VSCode\README.md = SequelNet.SchemaGenerator.VSCode\README.md
+		SequelNet.SchemaGenerator.VSCode\tsconfig.json = SequelNet.SchemaGenerator.VSCode\tsconfig.json
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{E7677F55-0853-4581-9795-2548F8ED5204}"
+	ProjectSection(SolutionItems) = preProject
+		SequelNet.SchemaGenerator.VSCode\src\extension.ts = SequelNet.SchemaGenerator.VSCode\src\extension.ts
+		SequelNet.SchemaGenerator.VSCode\src\formatting.ts = SequelNet.SchemaGenerator.VSCode\src\formatting.ts
+		SequelNet.SchemaGenerator.VSCode\src\generatedRegion.ts = SequelNet.SchemaGenerator.VSCode\src\generatedRegion.ts
+		SequelNet.SchemaGenerator.VSCode\src\macro.ts = SequelNet.SchemaGenerator.VSCode\src\macro.ts
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test", "test", "{264E8D13-727B-4A0D-9573-8F686461C133}"
+	ProjectSection(SolutionItems) = preProject
+		SequelNet.SchemaGenerator.VSCode\test\formatting.test.js = SequelNet.SchemaGenerator.VSCode\test\formatting.test.js
+		SequelNet.SchemaGenerator.VSCode\test\generatedRegion.test.js = SequelNet.SchemaGenerator.VSCode\test\generatedRegion.test.js
+		SequelNet.SchemaGenerator.VSCode\test\macro.test.js = SequelNet.SchemaGenerator.VSCode\test\macro.test.js
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "scripts", "scripts", "{CBA7C755-CC6D-46BF-A7AC-E4D6B6D2EA89}"
+	ProjectSection(SolutionItems) = preProject
+		SequelNet.SchemaGenerator.VSCode\scripts\package.js = SequelNet.SchemaGenerator.VSCode\scripts\package.js
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -134,6 +164,11 @@ Global
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{E7677F55-0853-4581-9795-2548F8ED5204} = {681F559B-A5F0-4F55-8363-3251D366422D}
+		{264E8D13-727B-4A0D-9573-8F686461C133} = {681F559B-A5F0-4F55-8363-3251D366422D}
+		{CBA7C755-CC6D-46BF-A7AC-E4D6B6D2EA89} = {681F559B-A5F0-4F55-8363-3251D366422D}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {781B51C9-4261-4267-8FB2-A55F6687395A}

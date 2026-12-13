@@ -78,7 +78,7 @@ namespace SequelNet.SchemaGenerator.VSIX
             }
             return string.Empty;
         }
-        public static MacroLocation Find(string documentText, int cursorOffset)
+        public static MacroLocation? Find(string documentText, int cursorOffset)
         {
             var candidates = new List<MacroLocation>();
             foreach (Match match in BlockCommentRegex.Matches(documentText))
@@ -123,7 +123,7 @@ namespace SequelNet.SchemaGenerator.VSIX
             if (groupStart >= 0)
                 AddIfMacro(candidates, groupStart, groupEnd, Normalize(documentText.Substring(groupStart, groupEnd - groupStart)));
 
-            MacroLocation atCursor = null;
+            MacroLocation? atCursor = null;
             foreach (var candidate in candidates)
             {
                 if (cursorOffset < candidate.Start || cursorOffset > candidate.End)

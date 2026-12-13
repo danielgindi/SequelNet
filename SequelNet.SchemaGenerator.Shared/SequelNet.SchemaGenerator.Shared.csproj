@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFramework>netstandard2.0</TargetFramework>
+		<TargetFrameworks>netstandard2.0;netstandard2.1</TargetFrameworks>
 		<OutputType>Library</OutputType>
 		<RootNamespace>SequelNet.SchemaGenerator</RootNamespace>
 		<AssemblyName>SequelNet.SchemaGenerator.Shared</AssemblyName>
@@ -34,6 +34,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Codenet.Text" Version="2.0.4" />
+		<!-- Codenet.Text 3 requires netstandard2.1 or later. -->
+		<PackageReference Include="Codenet.Text" Version="2.0.4" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
+		<PackageReference Include="Codenet.Text" Version="3.0.1" Condition="'$(TargetFramework)' == 'netstandard2.1'" />
 	</ItemGroup>
 </Project>
