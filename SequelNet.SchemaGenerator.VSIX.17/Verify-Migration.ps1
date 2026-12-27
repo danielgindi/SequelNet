@@ -95,6 +95,8 @@ try
             '.vsextension/string-resources.json',
             'SequelNet.SchemaGenerator.VSIX.dll',
             'SequelNet.SchemaGenerator.Shared.dll',
+            'Microsoft.CodeAnalysis.dll',
+            'Microsoft.CodeAnalysis.CSharp.dll',
             'Microsoft.CodeAnalysis.CSharp.Workspaces.dll',
             'Microsoft.CodeAnalysis.Workspaces.dll',
             'LICENSE',
@@ -102,6 +104,11 @@ try
         {
             Assert-Package ($null -ne $archive.GetEntry($file)) "Packaged $file"
         }
+
+        $nonEnglishResources = @($archive.Entries | Where-Object {
+            $_.Name -like '*.resources.dll' -and $_.FullName -notlike 'en-US/*'
+        })
+        Assert-Package ($nonEnglishResources.Count -eq 0) 'Only English dependency satellite resources packaged'
     }
     finally
     {
