@@ -121,9 +121,11 @@ public partial class GeneratorCore
         AppendInitIfNotEmpty(stringBuilder, "LiteralType",
             string.IsNullOrEmpty(dalCol.LiteralType) ? null : ToCsharpStringLiteral(dalCol.LiteralType!));
 
-        AppendInit(stringBuilder, "NumberPrecision", dalCol.Precision.ToString());
-
-        AppendInit(stringBuilder, "NumberScale", dalCol.Scale.ToString());
+        if (dalCol.Type is DalColumnType.TFloat or DalColumnType.TDouble or DalColumnType.TDecimal or DalColumnType.TMoney)
+        {
+            AppendInit(stringBuilder, "NumberPrecision", dalCol.Precision.ToString());
+            AppendInit(stringBuilder, "NumberScale", dalCol.Scale.ToString());
+        }
 
         if (dalCol.FractionalSecondsPrecision.HasValue)
             AppendInit(stringBuilder, "FractionalSecondsPrecision", dalCol.FractionalSecondsPrecision.Value.ToString());

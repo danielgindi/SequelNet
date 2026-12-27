@@ -4,35 +4,57 @@ namespace SequelNet.SchemaGenerator.Shared.Tests.Rendering;
 
 public class ColumnTypeSchemaTests
 {
-    [Fact]
-    public void Decimal_With_Precision_And_Scale_Emits_NumberPrecision_And_NumberScale()
+    [Theory]
+    [InlineData("INT")]
+    [InlineData("INT8")]
+    [InlineData("INT16")]
+    [InlineData("INT32")]
+    [InlineData("INT64")]
+    [InlineData("UINT8")]
+    [InlineData("UINT16")]
+    [InlineData("UINT32")]
+    [InlineData("UINT64")]
+    [InlineData("STRING(50)")]
+    [InlineData("BOOL")]
+    [InlineData("DATETIME(3)")]
+    [InlineData("VARBINARY(16)")]
+    [InlineData("JSON")]
+    public void Integer_And_Nonnumeric_Columns_Omit_NumberPrecision_And_NumberScale(string type)
     {
-        var script = @"
+        var script = $@"
 MyTable
 dbo.MyTable
 Id: PRIMARY KEY; INT;
-Amount: DECIMAL(10,2);
+Sample: {type}; PRECISION(12); SCALE(2);
 ";
 
         var result = SequelNet.SchemaGenerator.GeneratorCore.GenerateDalClass(script);
 
-        Assert.Contains("NumberPrecision", result.Code);
-        Assert.Contains("NumberScale", result.Code);
+        Assert.Contains("Name = Columns.Sample", result.Code);
+        Assert.DoesNotContain("NumberPrecision =", result.Code);
+        Assert.DoesNotContain("NumberScale =", result.Code);
     }
 
-    [Fact]
-    public void Money_With_Precision_Emits_NumberPrecision()
+    [Theory]
+    [InlineData("DECIMAL(10, 2)", 10, 2)]
+    [InlineData("DECIMAL(12, 0)", 12, 0)]
+    [InlineData("MONEY(12)", 12, 0)]
+    [InlineData("FLOAT; PRECISION(8); SCALE(3)", 8, 3)]
+    [InlineData("DOUBLE; PRECISION(15); SCALE(4)", 15, 4)]
+    public void Floating_Point_And_Fixed_Point_Columns_Emit_NumberPrecision_And_NumberScale(
+        string type, int precision, int scale)
     {
-        var script = @"
+        var script = $@"
 MyTable
 dbo.MyTable
 Id: PRIMARY KEY; INT;
-Amount: MONEY(12);
+Amount: {type};
 ";
 
         var result = SequelNet.SchemaGenerator.GeneratorCore.GenerateDalClass(script);
 
-        Assert.Contains("NumberPrecision", result.Code);
+        Assert.Contains($"NumberPrecision = {precision},", result.Code);
+        Assert.Contains($"NumberScale = {scale},", result.Code);
     }
 
     [Fact]
