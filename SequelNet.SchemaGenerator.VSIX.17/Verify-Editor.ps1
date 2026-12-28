@@ -1,7 +1,9 @@
 ﻿param(
     [Parameter(Mandatory = $true)]
     [ValidateRange(1, [int]::MaxValue)]
-    [int]$TestProcessId
+    [int]$TestProcessId,
+    [ValidateSet('EditMenu', 'Toolbar')]
+    [string]$CommandSurface = 'EditMenu'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -126,6 +128,10 @@ function Wait-Smoke([scriptblock]$Condition, [string]$Description)
                 throw
             }
         }
+        catch [System.Windows.Automation.ElementNotAvailableException]
+        {
+            # Visual Studio may recreate controls while opening a menu or editor.
+        }
         Start-Sleep -Milliseconds 250
     } while ([DateTime]::UtcNow -lt $deadline)
     throw "[ASSERT] ${Description}: FAIL (timed out after 30 seconds)"
@@ -172,30 +178,69 @@ try
     $textDocument.Selection.MoveToAbsoluteOffset($before.Substring(0, $caret).Replace("`r`n", "`n").Length + 1, $false)
     $scratchDocument.Activate()
     Assert-Smoke (-not $scratchDocument.Saved) 'Macro changes remain unsaved'
-    $toolbar = $dte.CommandBars.Item('Text Editor')
-    $toolbarWasVisible = $toolbar.Visible
-    $toolbar.Visible = $true
     $root = [System.Windows.Automation.AutomationElement]::FromHandle((Get-Process -Id $TestProcessId).MainWindowHandle)
-    $toolbarName = New-Object System.Windows.Automation.PropertyCondition(
-        [System.Windows.Automation.AutomationElement]::NameProperty, 'Text Editor')
     $commandName = New-Object System.Windows.Automation.PropertyCondition(
         [System.Windows.Automation.AutomationElement]::NameProperty, 'Generate or update DAL class from selection')
     $script:commandButton = $null
-    Wait-Smoke {
-        foreach ($candidate in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $toolbarName))
-        {
-            if ($candidate.Current.ControlType -ne [System.Windows.Automation.ControlType]::ToolBar)
+    if ($CommandSurface -eq 'EditMenu')
+    {
+        $menuName = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::NameProperty, 'Edit')
+        $menuType = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)
+        $editMenuCondition = [System.Windows.Automation.AndCondition]::new($menuName, $menuType)
+        $commandCondition = [System.Windows.Automation.AndCondition]::new($commandName, $menuType)
+        $processCondition = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $TestProcessId)
+        Wait-Smoke {
+            $editMenu = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editMenuCondition)
+            if ($null -eq $editMenu)
             {
-                continue
+                return $false
             }
-            $script:commandButton = $candidate.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $commandName)
-            if ($null -ne $script:commandButton -and -not $script:commandButton.Current.IsOffscreen -and
-                $script:commandButton.Current.IsEnabled) { return $true }
-        }
-        return $false
-    } 'Generation command is visible and enabled on the real Text Editor toolbar'
+
+            $menu = $editMenu.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+            $menu.Expand()
+            $windows = [System.Windows.Automation.AutomationElement]::RootElement.FindAll(
+                [System.Windows.Automation.TreeScope]::Children, $processCondition)
+            foreach ($window in $windows)
+            {
+                foreach ($item in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $commandCondition))
+                {
+                    if ($item.Current.IsEnabled -and -not $item.Current.IsOffscreen)
+                    {
+                        $script:commandButton = $item
+                        return $true
+                    }
+                }
+            }
+            $menu.Collapse()
+            return $false
+        } 'Generation command is visible and enabled in the real Edit menu'
+    }
+    else
+    {
+        $toolbar = $dte.CommandBars.Item('Text Editor')
+        $toolbarWasVisible = $toolbar.Visible
+        $toolbar.Visible = $true
+        $toolbarName = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::NameProperty, 'Text Editor')
+        Wait-Smoke {
+            foreach ($candidate in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $toolbarName))
+            {
+                if ($candidate.Current.ControlType -ne [System.Windows.Automation.ControlType]::ToolBar)
+                {
+                    continue
+                }
+                $script:commandButton = $candidate.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $commandName)
+                if ($null -ne $script:commandButton -and -not $script:commandButton.Current.IsOffscreen -and
+                    $script:commandButton.Current.IsEnabled) { return $true }
+            }
+            return $false
+        } 'Generation command is visible and enabled on the real Text Editor toolbar'
+    }
     $script:commandButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    Wait-Smoke { (Get-BufferText).Contains('// <sequelnet-generated record="SmokeRecord">') } 'Unsaved macro generates code through the toolbar'
+    Wait-Smoke { (Get-BufferText).Contains('// <sequelnet-generated record="SmokeRecord">') } "Unsaved macro generates code through $CommandSurface"
     Wait-Smoke {
         $selected = $textDocument.Selection.Text
         return $selected.Contains('// <sequelnet-generated') -and $selected.Contains('// </sequelnet-generated>')

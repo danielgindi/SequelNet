@@ -15,8 +15,12 @@ internal static class Program
         if (args.Length == 1 && (args[0] == "--help" || args[0] == "-h"))
         {
             await Console.Out.WriteLineAsync("Reads a SequelNet macro from standard input and writes a JSON generation response.");
+            await Console.Out.WriteLineAsync("Use --format-documents to generate and format editor changes from JSON Lines.");
             return 0;
         }
+
+        if (args.Length == 1 && args[0] == "--format-documents")
+            return await DocumentCommand.RunAsync(Console.In, Console.Out, JsonOptions);
 
         if (args.Length > 0)
         {

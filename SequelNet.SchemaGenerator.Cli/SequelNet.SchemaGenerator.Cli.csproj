@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
     <ProjectReference Include="..\SequelNet.SchemaGenerator.Shared\SequelNet.SchemaGenerator.Shared.csproj" />
+    <Compile Include="..\SequelNet.SchemaGenerator.VSIX.17\MacroLocator.cs" Link="Editor\MacroLocator.cs" />
+    <Compile Include="..\SequelNet.SchemaGenerator.VSIX.17\GenerationEdit.cs" Link="Editor\GenerationEdit.cs" />
+    <Compile Include="..\SequelNet.SchemaGenerator.VSIX.17\GeneratedCodeFormatter.cs" Link="Editor\GeneratedCodeFormatter.cs" />
   </ItemGroup>
 </Project>

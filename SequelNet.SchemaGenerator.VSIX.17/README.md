@@ -11,6 +11,9 @@ The command reads the active editor buffer, including unsaved changes. Select a
 macro, place the caret inside one, or use a file containing exactly one macro.
 Generation updates only the region directly following the macro, separated by
 whitespace. Nonadjacent matching regions are rejected without changing code.
+If Visual Studio loses the snapshot of the active view, the command looks up the
+same open document and retries the view. A document snapshot can still be used
+to generate from a single macro when the editor selection is unavailable.
 
 ## Formatting and undo
 
@@ -18,6 +21,8 @@ The extension formats the candidate generated region with Roslyn before asking
 Visual Studio to replace any text. It uses the active editor's indentation size,
 tab size, and tabs/spaces preference; the document's line endings; and ancestor
 `.editorconfig` files, including unsaved `.editorconfig` editor buffers.
+If Visual Studio cannot read an open `.editorconfig` snapshot, the command uses
+the saved file.
 Formatting changes outside the generated region are discarded.
 
 The formatted replacement is submitted in one text `EditAsync` transaction.
@@ -77,10 +82,11 @@ powershell.exe -NoProfile -STA -File ./SequelNet.SchemaGenerator.VSIX.17/Verify-
 ```
 
 It creates an isolated scratch file and `.editorconfig`, invokes the actual
-toolbar button, and checks unsaved macro changes, formatting, selection, exact
-source preservation, and one-step Undo/Redo. It closes only its scratch editor
-and restores the previously active document. Give the Text Editor toolbar enough
-room for the button; narrow toolbars can place it in the overflow menu.
+**Edit** menu item, and checks unsaved macro changes, formatting, selection,
+exact source preservation, and one-step Undo/Redo. It closes only its scratch
+editor and restores the previously active document. Pass `-CommandSurface Toolbar`
+to verify the Text Editor toolbar button. Narrow toolbars can place the button
+in the overflow menu.
 
 For a manual check, use a scratch C# file without saving edits between generation
 and the Undo/Redo checks:
